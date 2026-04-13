@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#050510">
+    <meta name="description" content="Laksit AI 2030 - Neural Interface">
+    <title>Laksit AI — Neural Interface 2030</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked@9.1.6/marked.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Manrope:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="manifest" href="manifest.json">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        orbitron: ['Orbitron', 'sans-serif'],
+                        manrope: ['Manrope', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        neon: { cyan: '#00f0ff', magenta: '#ff00aa', purple: '#a855f7', teal: '#00ffcc' },
+                        abyss: { DEFAULT: '#050510', card: '#0a0a1f', surface: '#0e0e2a' }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="text-gray-100 h-screen flex flex-col overflow-hidden font-manrope">
+
+    <!-- Aurora Background -->
+    <div class="aurora-bg" aria-hidden="true"></div>
+
+    <!-- Mobile Overlay -->
+    <div id="mobile-overlay" class="mobile-overlay"></div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[200] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ============ NAVBAR ============ -->
+    <nav class="glass-nav border-b border-white/[0.06] px-4 lg:px-6 py-3 flex items-center justify-between z-50 flex-shrink-0" role="navigation" aria-label="Main navigation">
+        <div class="flex items-center gap-3">
+            <div class="logo-icon" aria-hidden="true">
+                <i data-lucide="brain-circuit" class="w-5 h-5 text-white"></i>
+            </div>
+            <div>
+                <h1 class="font-orbitron text-base lg:text-lg font-bold tracking-widest neon-text-glow select-none">LAKSIT AI</h1>
+                <div class="flex items-center gap-1.5 text-[10px] text-neon-cyan/70">
+                    <span class="status-dot"></span>
+                    <span>Neural Engine Online</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="hidden md:flex items-center gap-1">
+            <button class="nav-link active" data-nav="chat" aria-label="Chat">
+                <i data-lucide="message-square" class="w-4 h-4"></i><span>Chat</span>
+            </button>
+            <button class="nav-link" data-nav="history" aria-label="Riwayat" onclick="LaksitApp.chat.toggleHistoryDrawer()">
+                <i data-lucide="history" class="w-4 h-4"></i><span>Riwayat</span>
+            </button>
+            <button class="nav-link" data-nav="settings" aria-label="Pengaturan" onclick="document.getElementById('settings-modal').classList.toggle('hidden')">
+                <i data-lucide="settings" class="w-4 h-4"></i><span>Pengaturan</span>
+            </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button id="btn-toggle-chat" class="lg:hidden p-2 rounded-lg glass-btn text-neon-cyan" aria-label="Buka panel chat">
+                <i data-lucide="panel-right-open" class="w-5 h-5"></i>
+            </button>
+            <div class="w-8 h-8 rounded-full bg-gradient-to-br from-neon-cyan to-neon-purple p-[2px] cursor-pointer" aria-label="Profil user">
+                <div class="w-full h-full rounded-full bg-abyss flex items-center justify-center text-xs font-bold font-orbitron">U</div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ============ MAIN SPLIT LAYOUT ============ -->
+    <main class="flex-1 flex overflow-hidden relative">
+
+        <!-- ====== LEFT: DASHBOARD ====== -->
+        <section id="dashboard-panel" class="dashboard-panel flex flex-col p-4 lg:p-5 gap-4 overflow-y-auto" aria-label="Dashboard metrik">
+
+            <!-- Status Bar -->
+            <div class="glass-card rounded-xl p-3 flex items-center justify-between flex-shrink-0">
+                <div class="flex items-center gap-4 text-xs flex-wrap">
+                    <span class="flex items-center gap-1.5 text-gray-400">
+                        <i data-lucide="cpu" class="w-3.5 h-3.5 text-neon-cyan"></i>
+                        Engine: <b class="text-neon-cyan">Active</b>
+                    </span>
+                    <span class="flex items-center gap-1.5 text-gray-400">
+                        <i data-lucide="database" class="w-3.5 h-3.5 text-neon-purple"></i>
+                        Memory: <b class="text-neon-purple" id="metric-memory">4.2 GB</b>
+                    </span>
+                    <span class="flex items-center gap-1.5 text-gray-400">
+                        <i data-lucide="activity" class="w-3.5 h-3.5 text-neon-teal"></i>
+                        Queries: <b class="text-neon-teal" id="metric-query-count">0</b>
+                    </span>
+                </div>
+                <div class="text-[10px] text-gray-600 font-mono tabular-nums" id="clock">00:00:00</div>
+            </div>
+
+            <!-- Metrics Grid (Draggable) -->
+            <div id="metrics-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+                <!-- Card: Total Queries -->
+                <div class="glass-card rounded-xl p-5 draggable-card" draggable="true" data-card-id="1">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-3">
+                            <div class="metric-icon bg-neon-cyan/10 text-neon-cyan"><i data-lucide="message-square" class="w-5 h-5"></i></div>
+                            <div>
+                                <h3 class="text-xs font-medium text-gray-400 uppercase tracking-wider">Total Queries</h3>
+                                <p class="text-2xl font-orbitron font-bold text-white mt-0.5" id="metric-total-queries">0</p>
+                            </div>
+                        </div>
+                        <span class="text-[10px] text-neon-teal bg-neon-teal/10 px-2 py-0.5 rounded-full font-medium">Live</span>
+                    </div>
+                    <div class="sparkline-container" id="sparkline-queries"></div>
+                </div>
+
+                <!-- Card: Avg Response -->
+                <div class="glass-card rounded-xl p-5 draggable-card" draggable="true" data-card-id="2">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-3">
+                            <div class="metric-icon bg-neon-purple/10 text-neon-purple"><i data-lucide="zap" class="w-5 h-5"></i></div>
+                            <div>
+                                <h3 class="text-xs font-medium text-gray-400 uppercase tracking-wider">Avg Response</h3>
+                                <p class="text-2xl font-orbitron font-bold text-white mt-0.5"><span id="metric-avg-response">0</span><span class="text-sm text-gray-500 ml-1">ms</span></p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sparkline-container" id="sparkline-response"></div>
+                </div>
+
+                <!-- Card: Files Processed -->
+                <div class="glass-card rounded-xl p-5 draggable-card" draggable="true" data-card-id="3">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-3">
+                            <div class="metric-icon bg-neon-magenta/10 text-neon-magenta"><i data-lucide="file-text" class="w-5 h-5"></i></div>
+                            <div>
+                                <h3 class="text-xs font-medium text-gray-400 uppercase tracking-wider">Files Processed</h3>
+                                <p class="text-2xl font-orbitron font-bold text-white mt-0.5" id="metric-files">0</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-2 mt-2">
+                        <div class="flex justify-between text-[10px] text-gray-500"><span>PDF</span><span>45%</span></div>
+                        <div class="w-full bg-white/5 rounded-full h-1"><div class="bg-gradient-to-r from-neon-magenta to-neon-purple h-1 rounded-full" style="width:45%"></div></div>
+                        <div class="flex justify-between text-[10px] text-gray-500"><span>Images</span><span>35%</span></div>
+                        <div class="w-full bg-white/5 rounded-full h-1"><div class="bg-gradient-to-r from-neon-cyan to-neon-teal h-1 rounded-full" style="width:35%"></div></div>
+                    </div>
+                </div>
+
+                <!-- Card: Quick Actions -->
+                <div class="glass-card rounded-xl p-5 draggable-card" draggable="true" data-card-id="4">
+                    <h3 class="text-xs font-medium text-gray-400 uppercase tracking-wider mb-4">Quick Actions</h3>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button class="quick-action-btn" onclick="LaksitApp.chat.uploadFile()" aria-label="Upload file">
+                            <i data-lucide="upload" class="w-4 h-4"></i><span>Upload</span>
+                        </button>
+                        <button class="quick-action-btn" onclick="LaksitApp.chat.insertPrompt('Generate gambar: futuristic city neon cyberpunk')" aria-label="Generate gambar">
+                            <i data-lucide="image" class="w-4 h-4"></i><span>Generate</span>
+                        </button>
+                        <button class="quick-action-btn" onclick="LaksitApp.chat.startVoice()" aria-label="Voice input">
+                            <i data-lucide="mic" class="w-4 h-4"></i><span>Voice</span>
+                        </button>
+                        <button class="quick-action-btn" onclick="LaksitApp.chat.insertPrompt('Buat kode Python untuk web scraper')" aria-label="Kode mode">
+                            <i data-lucide="code-2" class="w-4 h-4"></i><span>Code</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Capabilities (Collapsible) -->
+            <details class="glass-card rounded-xl group" open>
+                <summary class="p-4 flex items-center justify-between cursor-pointer select-none list-none">
+                    <h3 class="text-xs font-medium text-gray-400 uppercase tracking-wider">AI Capabilities</h3>
+                    <i data-lucide="chevron-down" class="w-4 h-4 text-gray-500 group-open:rotate-180 transition-transform"></i>
+                </summary>
+                <div class="px-4 pb-4 grid grid-cols-2 lg:grid-cols-4 gap-2">
+                    <div class="capability-chip"><i data-lucide="brain" class="w-3.5 h-3.5"></i>LLM Chat</div>
+                    <div class="capability-chip"><i data-lucide="eye" class="w-3.5 h-3.5"></i>Vision</div>
+                    <div class="capability-chip"><i data-lucide="file-search" class="w-3.5 h-3.5"></i>RAG</div>
+                    <div class="capability-chip"><i data-lucide="terminal" class="w-3.5 h-3.5"></i>Code Runner</div>
+                    <div class="capability-chip"><i data-lucide="image" class="w-3.5 h-3.5"></i>Image Gen</div>
+                    <div class="capability-chip"><i data-lucide="mic" class="w-3.5 h-3.5"></i>STT / TTS</div>
+                    <div class="capability-chip"><i data-lucide="maximize" class="w-3.5 h-3.5"></i>Upscaler</div>
+                    <div class="capability-chip"><i data-lucide="repeat" class="w-3.5 h-3.5"></i>Converter</div>
+                </div>
+            </details>
+
+            <!-- Recent Activity (Collapsible) -->
+            <details class="glass-card rounded-xl flex-1 min-h-0 group" open>
+                <summary class="p-4 flex items-center justify-between cursor-pointer select-none list-none">
+                    <h3 class="text-xs font-medium text-gray-400 uppercase tracking-wider">Recent Activity</h3>
+                    <i data-lucide="chevron-down" class="w-4 h-4 text-gray-500 group-open:rotate-180 transition-transform"></i>
+                </summary>
+                <div class="px-4 pb-4 space-y-2 overflow-y-auto flex-1" id="activity-list">
+                    <!-- Items injected by JS -->
+                </div>
+            </details>
+        </section>
+
+        <!-- ====== RIGHT: CHAT PANEL ====== -->
+        <aside id="chat-panel" class="chat-panel flex flex-col border-l border-white/[0.06]" aria-label="Panel chat AI">
+
+            <!-- Chat Header -->
+            <div class="glass-card border-b border-white/[0.06] p-3 flex items-center justify-between flex-shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-full bg-gradient-to-br from-neon-cyan to-neon-purple flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="bot" class="w-4 h-4 text-white"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-orbitron text-sm font-bold text-white">Laksit AI</h3>
+                        <div class="flex items-center gap-1.5 text-[10px] text-neon-cyan/70">
+                            <span class="status-dot-sm"></span>
+                            <span>Online • <span id="persona-label">Default</span></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1">
+                    <!-- Persona Selector -->
+                    <select id="persona-select" class="bg-white/5 border border-white/10 rounded-lg px-2 py-1 text-[10px] text-gray-400 focus:outline-none focus:border-neon-cyan/30 cursor-pointer" aria-label="Pilih persona AI">
+                        <option value="default">🎯 Default</option>
+                        <option value="sarkastik">😏 Sarkastik</option>
+                        <option value="profesional">💼 Profesional</option>
+                        <option value="kreatif">🎨 Kreatif</option>
+                    </select>
+                    <button id="btn-chat-history-toggle" class="p-1.5 rounded-lg hover:bg-white/5 text-gray-500 hover:text-neon-cyan transition-colors" aria-label="Riwayat chat">
+                        <i data-lucide="history" class="w-4 h-4"></i>
+                    </button>
+                    <button id="btn-close-chat" class="lg:hidden p-1.5 rounded-lg hover:bg-white/5 text-gray-500 hover:text-red-400 transition-colors" aria-label="Tutup chat">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Chat History Drawer -->
+            <div id="chat-history-drawer" class="hidden border-b border-white/[0.06] bg-black/30 max-h-48 overflow-y-auto">
+                <div class="p-2.5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[10px] text-gray-500 uppercase tracking-widest font-medium">Riwayat</span>
+                        <button id="btn-new-chat" class="text-[10px] text-neon-cyan hover:text-neon-teal transition-colors font-medium">+ Chat Baru</button>
+                    </div>
+                    <div class="relative mb-2">
+                        <i data-lucide="search" class="w-3 h-3 absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-600"></i>
+                        <input id="chat-search" type="text" placeholder="Cari percakapan..." class="w-full bg-white/5 border border-white/10 rounded-lg pl-7 pr-3 py-1.5 text-xs text-gray-300 placeholder-gray-600 focus:outline-none focus:border-neon-cyan/30">
+                    </div>
+                    <div id="chat-history-list" class="space-y-1"></div>
+                </div>
+            </div>
+
+            <!-- Chat Messages -->
+            <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-4" role="log" aria-live="polite" aria-label="Pesan chat">
+                <!-- Welcome message injected by JS -->
+            </div>
+
+            <!-- Suggested Prompts -->
+            <div id="suggested-prompts" class="px-4 pb-2 flex gap-2 overflow-x-auto scrollbar-hide">
+                <button onclick="LaksitApp.chat.insertPrompt('Buat script Python untuk automation')" class="suggested-chip">🐍 Python Script</button>
+                <button onclick="LaksitApp.chat.insertPrompt('Analisa tren AI tahun 2026')" class="suggested-chip">📊 Analisis AI</button>
+                <button onclick="LaksitApp.chat.insertPrompt('Buat caption Instagram menarik')" class="suggested-chip">📸 Caption IG</button>
+                <button onclick="LaksitApp.chat.insertPrompt('Jelaskan quantum computing dengan sederhana')" class="suggested-chip">⚛️ Quantum</button>
+                <button onclick="LaksitApp.chat.insertPrompt('Optimasi prompt saya untuk hasil lebih baik')" class="suggested-chip">✨ Optimasi Prompt</button>
+                <button onclick="LaksitApp.chat.insertPrompt('Buat kode JavaScript untuk REST API')" class="suggested-chip">💻 JS REST API</button>
+                <button onclick="LaksitApp.chat.insertPrompt('Ringkas dokumen PDF yang saya upload')" class="suggested-chip">📄 Ringkasan PDF</button>
+                <button onclick="LaksitApp.chat.insertPrompt('Buat strategi marketing digital 2026')" class="suggested-chip">🎯 Marketing</button>
+            </div>
+
+            <!-- File Preview (hidden) -->
+            <div id="file-preview" class="hidden px-4 pb-2">
+                <div class="flex items-center gap-2.5 p-2.5 rounded-lg bg-black/40 border border-neon-cyan/20">
+                    <div id="file-icon-preview" class="w-9 h-9 rounded-lg bg-neon-cyan/10 flex items-center justify-center flex-shrink-0">
+                        <i data-lucide="file" class="w-4 h-4 text-neon-cyan"></i>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p id="file-name-preview" class="text-xs text-white truncate font-medium">file.pdf</p>
+                        <p id="file-size-preview" class="text-[10px] text-gray-500">2.4 MB</p>
+                    </div>
+                    <button onclick="LaksitApp.chat.clearFile()" class="p-1 rounded hover:bg-red-500/20 text-gray-500 hover:text-red-400 transition-colors" aria-label="Hapus file">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Upload Drop Zone (hidden) -->
+            <div id="upload-drop-zone" class="hidden mx-4 mb-2 upload-zone rounded-xl p-6 text-center cursor-pointer">
+                <i data-lucide="upload-cloud" class="w-8 h-8 text-neon-cyan/60 mx-auto mb-2"></i>
+                <p class="text-sm text-gray-400">Drop file disini atau klik</p>
+                <p class="text-[10px] text-gray-600 mt-1">PDF, DOCX, Images, Audio, Video — Max 10MB</p>
+            </div>
+            <input type="file" id="file-input-hidden" class="hidden" accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.gif,.mp3,.mp4,.wav,.csv,.xlsx">
+
+            <!-- Input Area -->
+            <div class="p-3 border-t border-white/[0.06] flex-shrink-0">
+                <div class="flex items-end gap-2">
+                    <div class="flex items-center gap-0.5 pb-1.5">
+                        <button onclick="LaksitApp.chat.toggleUploadZone()" class="toolbar-btn" title="Upload file" aria-label="Upload file">
+                            <i data-lucide="paperclip" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="LaksitApp.chat.startVoice()" class="toolbar-btn" title="Voice input" aria-label="Voice input" id="btn-voice">
+                            <i data-lucide="mic" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="LaksitApp.chat.insertPrompt('Generate gambar: ')" class="toolbar-btn" title="Generate gambar" aria-label="Generate gambar">
+                            <i data-lucide="image" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <textarea id="chat-input" class="chat-textarea" placeholder="Ketik pesan..." rows="1" aria-label="Input pesan"></textarea>
+                    <button id="btn-send" class="send-btn" disabled aria-label="Kirim pesan">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <div class="flex items-center justify-between mt-1.5 px-1">
+                    <span class="text-[10px] text-gray-600">Ctrl+/ focus • Ctrl+Shift+N new chat • Esc close</span>
+                    <span class="text-[10px] text-gray-600" id="char-count">0 chars</span>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-[150] flex items-center justify-center bg-black/60 backdrop-blur-sm" onclick="if(event.target===this)this.classList.add('hidden')">
+        <div class="glass-card rounded-2xl p-6 w-full max-w-md mx-4" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between mb-5">
+                <h2 class="font-orbitron text-lg font-bold text-white">Pengaturan</h2>
+                <button onclick="document.getElementById('settings-modal').classList.add('hidden')" class="p-1.5 rounded-lg hover:bg-white/5 text-gray-400 hover:text-red-400 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Persona -->
+                <div>
+                    <label class="text-xs text-gray-400 uppercase tracking-wider font-medium block mb-2">Persona AI</label>
+                    <div class="grid grid-cols-2 gap-2" id="settings-persona-grid">
+                        <button class="persona-option active" data-persona="default" onclick="LaksitApp.chat.setPersona('default')">🎯 Default</button>
+                        <button class="persona-option" data-persona="sarkastik" onclick="LaksitApp.chat.setPersona('sarkastik')">😏 Sarkastik</button>
+                        <button class="persona-option" data-persona="profesional" onclick="LaksitApp.chat.setPersona('profesional')">💼 Profesional</button>
+                        <button class="persona-option" data-persona="kreatif" onclick="LaksitApp.chat.setPersona('kreatif')">🎨 Kreatif</button>
+                    </div>
+                </div>
+
+                <!-- Theme -->
+                <div>
+                    <label class="text-xs text-gray-400 uppercase tracking-wider font-medium block mb-2">Tema</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button class="persona-option active" onclick="document.documentElement.classList.add('dark');LaksitApp.showToast('Dark mode aktif','info')">🌙 Dark</button>
+                        <button class="persona-option" onclick="document.documentElement.classList.remove('dark');LaksitApp.showToast('Light mode belum didukung penuh','info')">☀️ Light</button>
+                    </div>
+                </div>
+
+                <!-- Danger Zone -->
+                <div class="pt-3 border-t border-white/10">
+                    <button onclick="LaksitApp.chat.clearAllChats()" class="w-full py-2.5 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-sm font-medium hover:bg-red-500/20 transition-colors">
+                        🗑️ Hapus Semua Riwayat Chat
+                    </button>
+                </div>
+            </div>
+
+            <div class="mt-5 pt-4 border-t border-white/10 text-center">
+                <p class="text-[10px] text-gray-600">Laksit AI 2030 — 100% Open Source • No API Key Required</p>
+                <p class="text-[10px] text-gray-700 mt-1">Powered by Pollinations AI (Free & Open)</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts (order matters!) -->
+    <script src="api-handler.js"></script>
+    <script src="dashboard.js"></script>
+    <script src="chat.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
